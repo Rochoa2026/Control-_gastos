@@ -1,0 +1,30 @@
+INSTRUCCIONES RÁPIDAS PARA GITHUB
+
+1. Descomprime este ZIP.
+2. Entra a GitHub.
+3. Crea un repositorio nuevo, por ejemplo: control-gastos
+4. Sube TODOS los archivos directamente en la raíz del repositorio:
+   index.html
+   manifest.json
+   service-worker.js
+   logo.png
+   icon-512.png
+   icon-384.png
+   icon-192.png
+   icon-180.png
+   favicon.png
+   favicon.ico
+   README.md
+   INSTRUCCIONES_GITHUB.txt
+
+IMPORTANTE:
+Los íconos NO van dentro de carpeta icons. Deben quedar en la misma raíz donde está index.html.
+
+5. Entra a Settings > Pages.
+6. Configura Source: Deploy from a branch, Branch: main, Folder: /root.
+7. Presiona Save.
+8. Abre el enlace de GitHub Pages en Chrome Android.
+9. Instala con: Tres puntos ⋮ > Instalar app o Agregar a pantalla principal.
+
+RESPALDO:
+Antes de cambiar de versión, exporta los datos con Respaldo JSON. Luego, en la nueva versión, usa Importar respaldo.

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Gastos Android</title>
+<meta name="theme-color" content="#1f4f8b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Control de Gastos">
+<meta name="description" content="Aplicación PWA para registrar, editar, filtrar y respaldar gastos." />
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--p:#1f4f8b;--pd:#15396a;--b:#d7dce8;--m:#6b7280;--d:#dc2626;--s:#15803d;--w:#b45309;--v:#7c3aed}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Roboto,Arial,sans-serif;background:var(--bg);color:#1f2937}
+header{background:linear-gradient(135deg,var(--p),var(--pd));color:white;text-align:center;padding:26px 16px}
+h1{margin:0;font-size:26px} header p{margin:8px 0 0;opacity:.9}
+main{width:min(1150px,94%);margin:18px auto 36px}
+.card{background:var(--card);border:1px solid var(--b);border-radius:18px;padding:17px;margin-bottom:16px;box-shadow:0 10px 28px rgba(15,23,42,.08)}
+.notice{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:16px;padding:12px 14px;margin-bottom:16px;font-size:14px;line-height:1.45}
+.editNotice{display:none;background:#ecfdf5;border:1px solid #bbf7d0;color:#14532d;border-radius:16px;padding:12px 14px;margin-bottom:16px}
+.editNotice.on{display:block}
+.grid{display:grid;grid-template-columns:1fr 1.08fr;gap:16px;align-items:start}
+h2{margin-top:0;color:var(--pd);font-size:21px}
+label{display:block;font-weight:700;margin:12px 0 6px;font-size:14px}
+input,select,textarea,button{font:inherit;font-size:16px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--b);border-radius:12px;background:white;outline:none}
+textarea{min-height:78px;resize:vertical}
+.row,.filters,.summary{display:grid;gap:10px}.row{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr 1fr}.summary{grid-template-columns:repeat(4,1fr)}
+.metric{background:#e6eefc;border:1px solid #c8d6f3;border-radius:16px;padding:13px}.metric span{display:block;color:var(--m);font-size:13px}.metric strong{font-size:20px;color:var(--pd)}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+button{border:0;border-radius:13px;padding:11px 14px;background:var(--p);color:white;font-weight:700;cursor:pointer;min-height:43px}
+.secondary{background:#475569}.success{background:var(--s)}.warning{background:var(--w)}.danger{background:var(--d)}.edit{background:var(--v)}
+.tableWrap{max-height:430px;overflow:auto;border:1px solid var(--b);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}th{background:var(--pd);color:white;position:sticky;top:0}
+.badge{display:inline-block;background:#eef2ff;color:#3730a3;padding:5px 8px;border-radius:999px;font-weight:700;font-size:12px}
+.fileChip{display:inline-block;background:#f1f5f9;border:1px solid var(--b);border-radius:999px;padding:6px 8px;margin:2px;font-size:12px;color:#334155;text-decoration:none}
+.preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.preview img{width:80px;height:80px;object-fit:cover;border-radius:12px;border:1px solid var(--b)}
+.bars{margin-top:10px}.barRow{margin-bottom:9px}.barLabel{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}.barBg{height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden}.barFill{height:100%;background:var(--p)}
+.months{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.monthItem{display:flex;justify-content:space-between;background:#f8fafc;border:1px solid var(--b);border-radius:12px;padding:9px}
+.empty{text-align:center;color:var(--m);padding:20px}.small{font-size:13px;color:var(--m)}
+.tactions{display:flex;gap:6px;flex-wrap:wrap}.tactions button{font-size:13px;padding:7px 9px;min-height:33px;border-radius:10px}
+@media(max-width:900px){.grid,.summary,.filters,.row{grid-template-columns:1fr}.months{grid-template-columns:1fr}.actions button{width:100%}.tactions button{width:100%}main{width:94%}header h1{font-size:23px}}
+@media print{header,.formCard,.filterCard,.actions,.notice,.editNotice,.noPrint{display:none!important}body{background:white}.card{box-shadow:none}.tableWrap{max-height:none;overflow:visible}}
+</style>
+</head>
+<body>
+<header><h1>Control de Gastos Android</h1><p>Agregar, editar, borrar, filtrar, respaldar y adjuntar comprobantes.</p></header>
+<main>
+<div class="notice"><b>Aplicación PWA:</b> al publicarla en GitHub Pages, ábrela en Chrome Android y toca los tres puntos ⋮ para elegir <b>Instalar app</b> o <b>Agregar a pantalla principal</b>. Usa <b>Respaldo JSON</b> periódicamente para proteger tus datos.</div>
+<div id="editNotice" class="editNotice"><b>Modo edición activo:</b> estás modificando un gasto ya registrado. Presiona <b>Actualizar gasto</b> para guardar los cambios.</div>
+
+<section class="card">
+<h2>Resumen general</h2>
+<div class="summary">
+<div class="metric"><span>Total filtrado</span><strong id="totalFiltrado">Q0.00</strong></div>
+<div class="metric"><span>Total general</span><strong id="totalGeneral">Q0.00</strong></div>
+<div class="metric"><span>Cantidad de gastos</span><strong id="cantidad">0</strong></div>
+<div class="metric"><span>Promedio</span><strong id="promedio">Q0.00</strong></div>
+</div>
+</section>
+
+<div class="grid">
+<section class="card formCard">
+<h2 id="formTitle">Agregar gasto</h2>
+<form id="form">
+<div class="row">
+<div><label>Fecha</label><input type="date" id="fecha" required></div>
+<div><label>Monto</label><input type="number" id="monto" step="0.01" min="0" required placeholder="Ej. 150.00"></div>
+</div>
+<label>Tipo de gasto</label>
+<select id="categoria" required>
+<option>Comida</option><option>Comida fuera de casa</option><option>Snacks</option><option>Entretenimiento</option><option>Ropa</option>
+<option>Gasolina</option><option>Colegios / Colegiaturas</option><option>Pago empleados</option><option>Agua</option><option>Luz eléctrica</option>
+<option>Teléfono / Internet</option><option>Alquiler</option><option>Mantenimiento</option><option>Salud / Medicinas</option><option>Transporte</option>
+<option>Compras varias</option><option>Otro</option>
+</select>
+<label>Proveedor / Persona pagada</label><input id="proveedor" placeholder="Ej. colegio, gasolinera, empleado">
+<label>Forma de pago</label>
+<select id="pago"><option>Efectivo</option><option>Tarjeta de débito</option><option>Tarjeta de crédito</option><option>Transferencia</option><option>Cheque</option><option>Otro</option></select>
+<label>Descripción / observaciones</label><textarea id="notas" placeholder="Número de factura, referencia, detalle..."></textarea>
+<label>Foto o documento del comprobante</label><input type="file" id="archivos" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
+<div class="small">Puedes tomar foto, elegir de galería o adjuntar documentos. Al editar, si no seleccionas nuevos archivos se conservan los anteriores.</div>
+<div id="preview" class="preview"></div>
+<div class="actions">
+<button id="submitBtn" type="submit">Guardar gasto</button>
+<button type="button" class="secondary" id="limpiarBtn">Limpiar</button>
+<button type="button" class="warning" id="cancelarBtn" style="display:none">Cancelar edición</button>
+</div>
+</form>
+</section>
+
+<section>
+<section class="card filterCard">
+<h2>Filtros y acciones</h2>
+<div class="filters">
+<div><label>Mes</label><input type="month" id="fMes"></div>
+<div><label>Categoría</label><select id="fCategoria"><option>Todas</option></select></div>
+<div><label>Buscar</label><input type="search" id="buscar" placeholder="Proveedor, nota, categoría"></div>
+</div>
+<div class="actions">
+<button class="success" id="csvBtn" type="button">Exportar CSV</button>
+<button class="warning" id="jsonBtn" type="button">Respaldo JSON</button>
+<button class="secondary" id="importBtn" type="button">Importar respaldo</button>
+<input type="file" id="importFile" accept="application/json" style="display:none">
+<button class="secondary" type="button" onclick="window.print()">Imprimir / PDF</button>
+<button class="danger" id="borrarTodoBtn" type="button">Borrar todo</button>
+</div>
+</section>
+<section class="card"><h2>Gastos por categoría</h2><div id="bars" class="bars"></div></section>
+</section>
+</div>
+
+<section class="card">
+<h2>Listado de gastos</h2>
+<div class="tableWrap"><table>
+<thead><tr><th>Fecha</th><th>Categoría</th><th>Proveedor</th><th>Monto</th><th>Pago</th><th>Comprobantes</th><th>Notas</th><th class="noPrint">Mantenimiento</th></tr></thead>
+<tbody id="tabla"></tbody>
+</table></div>
+</section>
+
+<section class="card"><h2>Acumulado por mes</h2><div id="meses" class="months"></div></section>
+</main>
+
+<script>
+const KEY="control_gastos_github_pwa_v1";
+const $=id=>document.getElementById(id);
+let gastos=cargar(), archivosSeleccionados=[], editandoId=null, archivosExistentes=[];
+const catsBase=["Comida","Comida fuera de casa","Snacks","Entretenimiento","Ropa","Gasolina","Colegios / Colegiaturas","Pago empleados","Agua","Luz eléctrica","Teléfono / Internet","Alquiler","Mantenimiento","Salud / Medicinas","Transporte","Compras varias","Otro"];
+
+function dinero(n){return new Intl.NumberFormat("es-GT",{style:"currency",currency:"GTQ"}).format(Number(n)||0)}
+function hoy(){return new Date().toISOString().slice(0,10)}
+function mesActual(){return new Date().toISOString().slice(0,7)}
+function cargar(){try{
+  let v=JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(v)) return v;
+  for(const k of ["control_gastos_mantenimiento_ios_v1","control_gastos_ios_v1","control_gastos_v2","control_gastos_v1"]){let o=JSON.parse(localStorage.getItem(k));if(Array.isArray(o)&&o.length)return o}
+}catch(e){} return []}
+function guardar(){try{localStorage.setItem(KEY,JSON.stringify(gastos))}catch(e){alert("No se pudo guardar. Puede ser que las fotos pesen mucho. Exporte un respaldo o use fotos más pequeñas.")}}
+
+function leerArchivos(lista){
+ return Promise.all(Array.from(lista||[]).map(f=>new Promise(res=>{
+  let r=new FileReader(); r.onload=()=>res({name:f.name,type:f.type,size:f.size,data:r.result}); r.readAsDataURL(f);
+ })));
+}
+$("archivos").addEventListener("change",async e=>{archivosSeleccionados=await leerArchivos(e.target.files); pintarPreview(archivosSeleccionados)});
+function pintarPreview(files){
+ $("preview").innerHTML="";
+ (files||[]).forEach(f=>{
+  if(f.type&&f.type.startsWith("image/")){let img=document.createElement("img");img.src=f.data;img.alt=f.name;$("preview").appendChild(img)}
+  else{let s=document.createElement("span");s.className="fileChip";s.textContent=f.name;$("preview").appendChild(s)}
+ });
+}
+function objetoGasto(id=Date.now().toString(),createdAt=new Date().toISOString()){
+ return {id,fecha:$("fecha").value,month:$("fecha").value.slice(0,7),amount:Number($("monto").value),category:$("categoria").value,
+ supplier:$("proveedor").value.trim(),paymentMethod:$("pago").value,notes:$("notas").value.trim(),
+ files:archivosSeleccionados.length?archivosSeleccionados:archivosExistentes,createdAt,updatedAt:new Date().toISOString()};
+}
+$("form").addEventListener("submit",e=>{e.preventDefault(); editandoId?actualizar():agregar()});
+function agregar(){gastos.push(objetoGasto());guardar();alert("Se agregó un nuevo gasto.");limpiar();render()}
+function actualizar(){
+ let i=gastos.findIndex(g=>g.id===editandoId); if(i<0){alert("No se encontró el gasto.");limpiar();return}
+ gastos[i]=objetoGasto(gastos[i].id,gastos[i].createdAt||new Date().toISOString());
+ guardar(); alert("Gasto actualizado correctamente."); limpiar(); render();
+}
+function editar(id){
+ let g=gastos.find(x=>x.id===id); if(!g)return;
+ editandoId=id; archivosExistentes=g.files||[]; archivosSeleccionados=[];
+ $("fecha").value=g.fecha||g.date; $("monto").value=g.amount; $("categoria").value=g.category; $("proveedor").value=g.supplier||"";
+ $("pago").value=g.paymentMethod||"Efectivo"; $("notas").value=g.notes||""; $("archivos").value="";
+ $("formTitle").textContent="Editar gasto"; $("submitBtn").textContent="Actualizar gasto"; $("cancelarBtn").style.display="inline-block"; $("editNotice").classList.add("on");
+ pintarPreview(archivosExistentes); window.scrollTo({top:0,behavior:"smooth"});
+}
+function limpiar(){
+ $("form").reset(); $("fecha").value=hoy(); editandoId=null; archivosSeleccionados=[]; archivosExistentes=[]; $("preview").innerHTML="";
+ $("formTitle").textContent="Agregar gasto"; $("submitBtn").textContent="Guardar gasto"; $("cancelarBtn").style.display="none"; $("editNotice").classList.remove("on");
+}
+$("limpiarBtn").onclick=limpiar; $("cancelarBtn").onclick=limpiar;
+
+function categorias(){return [...new Set([...catsBase,...gastos.map(g=>g.category)])].filter(Boolean).sort()}
+function refrescarFiltroCat(){
+ let actual=$("fCategoria").value||"Todas"; $("fCategoria").innerHTML="<option>Todas</option>";
+ categorias().forEach(c=>{let o=document.createElement("option");o.value=c;o.textContent=c;$("fCategoria").appendChild(o)});
+ if([...$("fCategoria").options].some(o=>o.value===actual))$("fCategoria").value=actual;
+}
+function filtrados(){
+ let m=$("fMes").value, c=$("fCategoria").value, t=$("buscar").value.toLowerCase().trim();
+ return gastos.filter(g=>{
+  let texto=[g.category,g.supplier,g.paymentMethod,g.notes,g.fecha||g.date].join(" ").toLowerCase();
+  return (!m||g.month===m)&&(c==="Todas"||g.category===c)&&(!t||texto.includes(t));
+ }).sort((a,b)=>(b.fecha||b.date).localeCompare(a.fecha||a.date));
+}
+function render(){
+ refrescarFiltroCat();
+ let items=filtrados(), total=items.reduce((s,g)=>s+Number(g.amount||0),0), general=gastos.reduce((s,g)=>s+Number(g.amount||0),0);
+ $("totalFiltrado").textContent=dinero(total); $("totalGeneral").textContent=dinero(general); $("cantidad").textContent=items.length; $("promedio").textContent=dinero(items.length?total/items.length:0);
+ renderTabla(items); renderBarras(items); renderMeses();
+}
+function renderTabla(items){
+ $("tabla").innerHTML="";
+ if(!items.length){$("tabla").innerHTML='<tr><td colspan="8" class="empty">No hay gastos registrados para estos filtros.</td></tr>';return}
+ items.forEach(g=>{
+  let files=(g.files||[]).map((f,i)=>`<a class="fileChip" href="${f.data}" download="${f.name}" target="_blank">${i+1}. ${f.name}</a>`).join(" ")||'<span class="small">Sin comprobante</span>';
+  let tr=document.createElement("tr");
+  tr.innerHTML=`<td>${g.fecha||g.date}</td><td><span class="badge">${g.category}</span></td><td>${g.supplier||"-"}</td><td><b>${dinero(g.amount)}</b></td><td>${g.paymentMethod||"-"}</td><td>${files}</td><td>${g.notes||"-"}</td><td class="noPrint"><div class="tactions"><button class="edit" onclick="editar('${g.id}')">Editar</button><button class="danger" onclick="borrar('${g.id}')">Borrar</button></div></td>`;
+  $("tabla").appendChild(tr);
+ });
+}
+function renderBarras(items){
+ let tot={}; items.forEach(g=>tot[g.category]=(tot[g.category]||0)+Number(g.amount||0));
+ let arr=Object.entries(tot).sort((a,b)=>b[1]-a[1]), max=arr[0]?.[1]||0; $("bars").innerHTML="";
+ if(!arr.length){$("bars").innerHTML='<div class="empty">No hay gastos para graficar.</div>';return}
+ arr.forEach(([c,v])=>$("bars").innerHTML+=`<div class="barRow"><div class="barLabel"><b>${c}</b><span>${dinero(v)}</span></div><div class="barBg"><div class="barFill" style="width:${max?(v/max*100):0}%"></div></div></div>`);
+}
+function renderMeses(){
+ let tot={}; gastos.forEach(g=>tot[g.month]=(tot[g.month]||0)+Number(g.amount||0));
+ let arr=Object.entries(tot).sort((a,b)=>b[0].localeCompare(a[0])); $("meses").innerHTML="";
+ if(!arr.length){$("meses").innerHTML='<div class="empty">Todavía no hay gastos registrados.</div>';return}
+ arr.forEach(([m,v])=>$("meses").innerHTML+=`<div class="monthItem"><b>${m}</b><span>${dinero(v)}</span></div>`);
+}
+function borrar(id){if(!confirm("¿Desea borrar este gasto?"))return; gastos=gastos.filter(g=>g.id!==id); if(editandoId===id)limpiar(); guardar(); render()}
+$("borrarTodoBtn").onclick=()=>{if(confirm("Esto borrará todos los gastos. ¿Continuar?")){gastos=[];guardar();limpiar();render()}};
+function bajar(contenido,nombre,tipo){let b=new Blob([contenido],{type:tipo}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u)}
+$("csvBtn").onclick=()=>{
+ let h=["Fecha","Mes","Categoría","Proveedor","Monto","Forma de pago","Notas","Comprobantes"];
+ let rows=filtrados().map(g=>[g.fecha||g.date,g.month,g.category,g.supplier,g.amount,g.paymentMethod,g.notes,(g.files||[]).length]);
+ let csv=[h,...rows].map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\\n");
+ bajar(csv,"gastos.csv","text/csv;charset=utf-8");
+};
+$("jsonBtn").onclick=()=>bajar(JSON.stringify(gastos,null,2),"respaldo_control_gastos.json","application/json");
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!Array.isArray(data))throw 0;gastos=data;guardar();limpiar();render();alert("Respaldo importado correctamente.")}catch{alert("Archivo JSON no válido.")}};r.readAsText(f)};
+["fMes","fCategoria","buscar"].forEach(id=>{$(id).addEventListener("input",render);$(id).addEventListener("change",render)});
+$("fecha").value=hoy(); $("fMes").value=mesActual(); render();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./service-worker.js").catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
